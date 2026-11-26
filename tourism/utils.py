@@ -1,5 +1,12 @@
-def convert_number_to_words(n):
-    """Convert a number to words. Usage in Jinja: {{ number_to_words(doc.outstanding_amount) }}"""
+def convert_number_to_words(n, currency=None):
+    """Convert a number to words, optionally prefixed with the document currency.
+
+    Usage in Jinja:
+        {{ convert_number_to_words(doc.outstanding_amount, doc.currency) }}
+            -> "EUR Four thousand six hundred eighty three only"
+        {{ convert_number_to_words(doc.outstanding_amount) }}
+            -> "Four thousand six hundred eighty three only"
+    """
     ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
             'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
             'seventeen', 'eighteen', 'nineteen']
@@ -48,7 +55,10 @@ def convert_number_to_words(n):
 
     # Handle float (e.g. 1500.75) — convert to int
     n = int(round(abs(n or 0)))
-    return convert_to_words(n).capitalize() + ' only'
+    words = convert_to_words(n).capitalize() + ' only'
+    if currency:
+        return '{0} {1}'.format(currency, words)
+    return words
 
 
 # # This is what hooks.py references

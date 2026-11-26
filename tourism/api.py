@@ -2,6 +2,23 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+# Purchase Invoice naming series
+PI_SERIES_NORMAL = "ACC-PINV-.YYYY.-"
+PI_SERIES_RETURN = "ACC-PINV-RET-.YYYY.-"
+
+
+def purchase_invoice_before_insert(doc, method=None):
+    """Auto-select the naming series by invoice type:
+    return / debit note (is_return) -> ACC-PINV-RET-.YYYY.- ; otherwise
+    ACC-PINV-.YYYY.-. Runs before autoname so the series takes effect.
+    """
+    if doc.get("is_return"):
+        doc.naming_series = PI_SERIES_RETURN
+    elif doc.get("naming_series") == PI_SERIES_RETURN:
+        # A non-return invoice must not use the return series.
+        doc.naming_series = PI_SERIES_NORMAL
+
+
 ## New repo testing
 @frappe.whitelist()
 def get_suppliers_by_multiple_filters(supplier_group=None, tag=None, city=None, country=None):

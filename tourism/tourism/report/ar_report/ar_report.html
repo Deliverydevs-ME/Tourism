@@ -60,17 +60,15 @@
         line-height: 1.0;
     }
 
-    /* ── 11 columns — Project width increased from 7% to 14%, desc reduced ── */
+    /* ── 9 columns (Notes + Description removed) ── */
     .report-table col.col-date         { width: 7%;  }
-    .report-table col.col-invno        { width: 10%; }
-    .report-table col.col-voucher-type { width: 7%;  }
-    .report-table col.col-notes        { width: 8%;  }
-    .report-table col.col-project      { width: 14%; }
-    .report-table col.col-desc         { width: 9%;  }
-    .report-table col.col-sale         { width: 11%; }
-    .report-table col.col-refund       { width: 9%;  }
-    .report-table col.col-receipt      { width: 9%;  }
-    .report-table col.col-balance      { width: 11%; }
+    .report-table col.col-invno        { width: 12%; }
+    .report-table col.col-voucher-type { width: 10%; }
+    .report-table col.col-project      { width: 18%; }
+    .report-table col.col-sale         { width: 14%; }
+    .report-table col.col-refund       { width: 11%; }
+    .report-table col.col-receipt      { width: 11%; }
+    .report-table col.col-balance      { width: 12%; }
     .report-table col.col-days         { width: 5%;  }
 
     .report-table th,
@@ -235,6 +233,18 @@ try {
 } catch(e) {
     party_list = [];
 }
+
+/* Date range from the From Date / To Date filters for the heading */
+var date_range = "";
+try {
+    var _f = (typeof filters !== "undefined" && filters) ? filters : {};
+    if (_f.from_date || _f.to_date) {
+        date_range = "From " + (_f.from_date ? fmtDate(_f.from_date) : "-") +
+                     " To " + (_f.to_date ? fmtDate(_f.to_date) : "-");
+    }
+} catch(e) {
+    date_range = "";
+}
 %}
 
 <div class="print-format">
@@ -246,10 +256,10 @@ try {
             Office # 1501, 15th Floor Kashif Center 1103 Naval Private Rd, Karachi - Pakistan<br>
             Phone: 021-3565992-2
         </p>
-        <p class="title">
-            Invoice Wise Aging Till
-            <span class="highlight">{%= day %}</span>.{%= month %}.{%= year %}
-        </p>
+        <p class="title">Invoice Wise Aging</p>
+        {% if (date_range) { %}
+            <p class="address highlight">{%= date_range %}</p>
+        {% } %}
         {% if (party_list.length) { %}
             {% for (var p = 0; p < party_list.length; p++) { %}
                 <p class="customer-name">{%= party_list[p] %}</p>
@@ -262,9 +272,7 @@ try {
         <col class="col-date">
         <col class="col-invno">
         <col class="col-voucher-type">
-        <col class="col-notes">
         <col class="col-project">
-        <col class="col-desc">
         <col class="col-sale">
         <col class="col-refund">
         <col class="col-receipt">
@@ -276,9 +284,7 @@ try {
                 <th class="text-center">Date</th>
                 <th class="text-center">Inv. No</th>
                 <th class="text-center">Voucher Type</th>
-                <th class="text-center">Notes</th>
                 <th class="text-center">Project</th>
-                <th class="text-center">Description</th>
                 <th class="text-center">SaleAmt (Net)</th>
                 <th class="text-center">Refund Amt</th>
                 <th class="text-center">Receipt</th>
@@ -294,16 +300,12 @@ try {
                 var cr  = parseFloat(r.credit_note) || 0;
                 var pd  = parseFloat(r.paid)        || 0;
                 var bal = parseFloat(r.outstanding) || 0;
-                var desc = cleanDesc(r.description || r.party || "");
             %}
             <tr>
                 <td class="text-center no-wrap">{%= fmtDate(r.posting_date) %}</td>
                 <td class="text-center no-wrap fw-bold">{%= r.voucher_no || "" %}</td>
                 <td class="text-center no-wrap">{%= r.voucher_type || "" %}</td>
-                <td class="text-left desc-cell">{%= r.remarks || "" %}</td>
-                
                 <td class="text-left project-cell">{%= r.project_display || r.project || "" %}</td>
-                <td class="text-left desc-cell">{%= desc %}</td>
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(inv) %}</td>
                 <td class="text-right no-wrap">{% if (cr) { %}PKR&nbsp;{%= fmt(cr) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-right no-wrap">{% if (pd) { %}PKR&nbsp;{%= fmt(pd) %}{% } else { %}PKR&nbsp;-{% } %}</td>
@@ -316,7 +318,7 @@ try {
         <!-- ── TOTAL ROW ── -->
         <tfoot>
             <tr>
-                <td colspan="6" class="text-center fw-bold">TOTAL</td>
+                <td colspan="4" class="text-center fw-bold">TOTAL</td>
                 <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmt(total_invoiced) %}</td>
                 <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmt(total_credit) %}</td>
                 <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmt(total_paid) %}</td>

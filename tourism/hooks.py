@@ -155,7 +155,8 @@ doc_events = {
     #     "on_submit": "tourism.api.sales_invoice_on_submit"
     # },
     "Purchase Invoice": {
-        "validate": "tourism.api.purchase_invoice_validate"
+        "validate": "tourism.api.purchase_invoice_validate",
+        "before_insert": "tourism.api.purchase_invoice_before_insert"
     },
     "Request for Quotation": {
         "on_submit": "tourism.request_for_quotation.on_submit"
@@ -164,6 +165,17 @@ doc_events = {
         "after_insert": "tourism.communication.after_insert"
     }
 }
+
+
+# Fixtures
+# ---------------
+# Version-controlled customizations shipped with the app.
+fixtures = [
+    {
+        "dt": "Property Setter",
+        "filters": [["name", "=", "Purchase Invoice-naming_series-options"]],
+    }
+]
 
 
 # Scheduled Tasks
