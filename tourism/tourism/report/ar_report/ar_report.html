@@ -3,6 +3,10 @@
         box-sizing: border-box;
         margin: 0;
         padding: 0;
+        /* Force background/colors to render in print & PDF */
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
     }
 
     .print-format {
@@ -78,10 +82,15 @@
         vertical-align: middle;
     }
 
-    /* BLACK header */
-    .report-table thead tr {
-        background-color: #000;
-        color: #fff;
+    /* BLACK header — background + color set on the TH cells so it prints
+       reliably (backgrounds on <tr> are often dropped by print/PDF engines) */
+    .report-table thead tr,
+    .report-table thead th {
+        background-color: #000 !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
     }
 
     .report-table th {
@@ -92,9 +101,14 @@
         white-space: nowrap;
     }
 
-    /* Alternating rows */
-    .report-table tbody tr:nth-child(odd)  { background-color: #ffffff; }
-    .report-table tbody tr:nth-child(even) { background-color: #efefef; }
+    /* Alternating rows — set background on the cells for reliable printing */
+    .report-table tbody tr:nth-child(odd)  td { background-color: #ffffff; }
+    .report-table tbody tr:nth-child(even) td {
+        background-color: #efefef !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
 
     /* TOTAL footer row */
     .report-table tfoot td {
