@@ -93,12 +93,22 @@ def get_data(filters):
             si.title                                 AS description,
             si.project                               AS project,
             si.grand_total                           AS invoiced,
-            0                                        AS credit_note,
-            (si.grand_total - si.outstanding_amount) AS paid,
+            COALESCE(ret.refund_amt, 0)              AS credit_note,
+            (si.grand_total - si.outstanding_amount
+                - COALESCE(ret.refund_amt, 0))       AS paid,
             si.outstanding_amount                    AS outstanding,
             DATEDIFF(%(report_date)s, si.due_date)   AS age
         FROM
             `tabSales Invoice` si
+            LEFT JOIN (
+                SELECT return_against,
+                       SUM(ABS(grand_total)) AS refund_amt
+                FROM `tabSales Invoice`
+                WHERE is_return = 1
+                    AND docstatus = 1
+                    AND return_against IS NOT NULL
+                GROUP BY return_against
+            ) ret ON ret.return_against = si.name
         WHERE
             si.docstatus = 1
             AND si.outstanding_amount > 0

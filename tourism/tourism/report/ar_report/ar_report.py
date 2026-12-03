@@ -43,7 +43,29 @@ def execute(filters=None):
 	chart = get_chart_data(data)
 	report_summary = get_report_summary(data)
 
+	# Append a totals row for the on-screen datatable. The print format renders
+	# its own footer total and skips this row (is_total_row).
+	data = append_total_row(data)
+
 	return custom_columns, data, None, chart, report_summary
+
+
+def append_total_row(data):
+	"""Add a TOTAL row summing the amount columns, for the datatable footer."""
+	rows = [r for r in data if isinstance(r, dict)]
+	if not rows:
+		return data
+
+	total_row = {
+		"voucher_no": _("Total"),
+		"invoiced": sum((r.get("invoiced") or 0) for r in rows),
+		"credit_note": sum((r.get("credit_note") or 0) for r in rows),
+		"paid": sum((r.get("paid") or 0) for r in rows),
+		"outstanding": sum((r.get("outstanding") or 0) for r in rows),
+		"is_total_row": 1,
+	}
+	data.append(total_row)
+	return data
 
 
 def apply_custom_filters(data, filters):

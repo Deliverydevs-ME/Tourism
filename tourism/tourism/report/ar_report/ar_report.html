@@ -210,6 +210,7 @@ var total_paid        = 0;
 var total_outstanding = 0;
 
 for (var i = 0; i < data.length; i++) {
+    if (data[i].is_total_row) { continue; }
     total_invoiced    += parseFloat(data[i].invoiced)    || 0;
     total_credit      += parseFloat(data[i].credit_note) || 0;
     total_paid        += parseFloat(data[i].paid)        || 0;
@@ -233,7 +234,7 @@ try {
 } catch(e) {}
 
 var today = fmtDate(_today_str);
-var outstanding_display = fmtAbs(total_outstanding);
+var outstanding_display = fmt(total_outstanding);
 
 var party_list = [];
 try {
@@ -310,6 +311,7 @@ try {
         <tbody>
             {% for (var j = 0; j < data.length; j++) {
                 var r   = data[j];
+                if (r.is_total_row) { continue; }
                 var inv = parseFloat(r.invoiced)    || 0;
                 var cr  = parseFloat(r.credit_note) || 0;
                 var pd  = parseFloat(r.paid)        || 0;
@@ -347,11 +349,11 @@ try {
         <tr>
             <td class="summary-left">
                 <div>Date : {%= today %} &nbsp; Payment received AGT This</div>
-                <div>Outstanding (Closing)(TOTAL PKR {%= outstanding_display %})</div>
+                <div>Outstanding (Closing) TOTAL PKR {%= outstanding_display %}</div>
             </td>
             <td class="summary-gap"></td>
             <td class="summary-right">
-                PKR&nbsp;({%= outstanding_display %})
+                Outstanding: PKR&nbsp;{%= outstanding_display %}
             </td>
         </tr>
     </table>
