@@ -3,6 +3,10 @@
         box-sizing: border-box;
         margin: 0;
         padding: 0;
+        /* Force background/colors to render in print & PDF */
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
     }
 
     .print-format {
@@ -77,9 +81,14 @@
         vertical-align: middle;
     }
 
-    .report-table thead tr {
-        background-color: #000;
-        color: #fff;
+    /* BLACK header — background + color on the TH cells so it prints reliably */
+    .report-table thead tr,
+    .report-table thead th {
+        background-color: #000 !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
     }
 
     .report-table th {
@@ -90,8 +99,13 @@
         white-space: nowrap;
     }
 
-    .report-table tbody tr:nth-child(odd)  { background-color: #ffffff; }
-    .report-table tbody tr:nth-child(even) { background-color: #efefef; }
+    .report-table tbody tr:nth-child(odd)  td { background-color: #ffffff; }
+    .report-table tbody tr:nth-child(even) td {
+        background-color: #efefef !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
 
     .report-table tfoot td {
         background-color: #cccccc;
@@ -164,6 +178,19 @@ function fmtAbs(val) {
         .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
+/* Net / Outstanding sign convention:
+   receivable (customer owes, stored +ve) -> show -ve
+   customer overpaid (stored -ve)         -> show +ve
+   settled                                -> 0
+   Sign is always shown. */
+function fmtNet(val) {
+    var net = -(parseFloat(val) || 0);
+    var abs = Math.abs(net).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (net > 0) return "+" + abs;
+    if (net < 0) return "-" + abs;
+    return "0.00";
+}
+
 function fmtDate(d) {
     if (!d) return "";
     var p = d.split("-");
@@ -212,7 +239,7 @@ try {
 } catch(e) {}
 
 var today = fmtDate(_today_str);
-var outstanding_display = fmtAbs(total_outstanding);
+var outstanding_display = fmtNet(total_outstanding);
 
 var party_list = [];
 try {
@@ -226,6 +253,18 @@ try {
 } catch(e) {
     party_list = [];
 }
+
+/* Date range from the From Date / To Date filters for the heading */
+var date_range = "";
+try {
+    var _f = (typeof filters !== "undefined" && filters) ? filters : {};
+    if (_f.from_date || _f.to_date) {
+        date_range = "From " + (_f.from_date ? fmtDate(_f.from_date) : "-") +
+                     " To " + (_f.to_date ? fmtDate(_f.to_date) : "-");
+    }
+} catch(e) {
+    date_range = "";
+}
 %}
 
 <div class="print-format">
@@ -236,10 +275,10 @@ try {
             Office # 1501, 15th Floor Kashif Center 1103 Naval Private Rd, Karachi - Pakistan<br>
             Phone: 021-3565992-2
         </p>
-        <p class="title">
-            Invoice Wise Aging Till
-            <span class="highlight">{%= day %}</span>.{%= month %}.{%= year %}
-        </p>
+        <p class="title">Invoice Wise Aging</p>
+        {% if (date_range) { %}
+            <p class="address" style="font-weight:bold;">{%= date_range %}</p>
+        {% } %}
         {% if (party_list.length) { %}
             {% for (var p = 0; p < party_list.length; p++) { %}
                 <p class="customer-name">{%= party_list[p] %}</p>
@@ -289,7 +328,7 @@ try {
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(inv) %}</td>
                 <td class="text-right no-wrap">{% if (cr) { %}PKR&nbsp;{%= fmt(cr) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-right no-wrap">{% if (pd) { %}PKR&nbsp;{%= fmt(pd) %}{% } else { %}PKR&nbsp;-{% } %}</td>
-                <td class="text-right no-wrap">{% if (bal) { %}PKR&nbsp;{%= fmt(bal) %}{% } else { %}PKR&nbsp;-{% } %}</td>
+                <td class="text-right no-wrap">PKR&nbsp;{%= fmtNet(bal) %}</td>
                 <td class="text-center no-wrap">{%= r.age || "" %}</td>
             </tr>
             {% } %}
@@ -301,7 +340,7 @@ try {
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_invoiced) %}</td>
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_credit) %}</td>
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_paid) %}</td>
-                <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_outstanding) %}</td>
+                <td class="text-right no-wrap">PKR&nbsp;{%= fmtNet(total_outstanding) %}</td>
                 <td></td>
             </tr>
         </tfoot>
@@ -311,11 +350,11 @@ try {
         <tr>
             <td class="summary-left">
                 <div>Date : {%= today %} &nbsp; Payment received AGT This</div>
-                <div>Outstanding (Closing)(TOTAL PKR {%= outstanding_display %})</div>
+                <div>Outstanding (Closing) TOTAL PKR {%= outstanding_display %}</div>
             </td>
             <td class="summary-gap"></td>
             <td class="summary-right">
-                PKR&nbsp;({%= outstanding_display %})
+                Outstanding: PKR&nbsp;{%= outstanding_display %}
             </td>
         </tr>
     </table>
