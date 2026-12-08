@@ -193,9 +193,8 @@ function fmtAbs(val) {
 function fmtNet(val) {
     var net = -(parseFloat(val) || 0);
     var abs = Math.abs(net).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    if (net > 0) return "+" + abs;
-    if (net < 0) return "-" + abs;
-    return "0.00";
+    if (net < 0) return "-" + abs;   /* customer owes -> show -ve */
+    return abs;                       /* overpaid / settled -> no sign */
 }
 
 function fmtDate(d) {

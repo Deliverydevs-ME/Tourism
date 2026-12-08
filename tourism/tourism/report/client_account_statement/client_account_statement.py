@@ -6,9 +6,50 @@ from frappe import _
 
 
 def execute(filters=None):
+    filters = frappe._dict(filters or {})
     columns = get_columns()
-    data = get_data(filters)
-    return columns, data
+
+    # All invoice rows (incl. settled) - used for the customer summary.
+    all_rows = get_data(filters)
+
+    # Display only invoices that still carry a balance (receivable or overpaid).
+    data = [r for r in all_rows if (r.get("outstanding") or 0) != 0]
+
+    report_summary = get_report_summary(all_rows, filters)
+
+    return columns, data, None, None, report_summary
+
+
+def get_report_summary(rows, filters):
+    """Customer summary cards - only shown when a single customer is selected."""
+    party = filters.get("party")
+    if not party or isinstance(party, (list, tuple)):
+        return None
+
+    total_sales = sum((r.get("invoiced") or 0) for r in rows)
+    total_refunded = sum((r.get("credit_note") or 0) for r in rows)
+    total_balance = sum((r.get("outstanding") or 0) for r in rows)
+
+    return [
+        {
+            "value": total_sales,
+            "label": _("Total Sales"),
+            "datatype": "Currency",
+            "indicator": "Blue",
+        },
+        {
+            "value": total_refunded,
+            "label": _("Total Refunded"),
+            "datatype": "Currency",
+            "indicator": "Orange",
+        },
+        {
+            "value": total_balance,
+            "label": _("Total Balance"),
+            "datatype": "Currency",
+            "indicator": "Red" if total_balance > 0 else "Green",
+        },
+    ]
 
 
 def get_columns():
@@ -47,13 +88,19 @@ def get_columns():
         },
         {
             "fieldname": "credit_note",
-            "label": _("Refund Amt"),
+            "label": _("Credit Note"),
             "fieldtype": "Currency",
             "width": 120
         },
         {
             "fieldname": "paid",
             "label": _("Receipt"),
+            "fieldtype": "Currency",
+            "width": 120
+        },
+        {
+            "fieldname": "refund_amount",
+            "label": _("Refund Amount"),
             "fieldtype": "Currency",
             "width": 120
         },
@@ -82,15 +129,6 @@ def get_data(filters):
     if filters.get("to_date"):
         conditions += " AND si.posting_date <= %(to_date)s"
 
-    # Conditions for the Payment Entry (advance / overpayment) part
-    pe_conditions = ""
-    if filters.get("party"):
-        pe_conditions += " AND pe.party = %(party)s"
-    if filters.get("from_date"):
-        pe_conditions += " AND pe.posting_date >= %(from_date)s"
-    if filters.get("to_date"):
-        pe_conditions += " AND pe.posting_date <= %(to_date)s"
-
     report_date = filters.get("report_date") or frappe.utils.today()
 
     data = frappe.db.sql("""
@@ -101,9 +139,18 @@ def get_data(filters):
             si.project                               AS project,
             si.grand_total                           AS invoiced,
             COALESCE(ret.refund_amt, 0)              AS credit_note,
-            (si.grand_total - si.outstanding_amount
-                - COALESCE(ret.refund_amt, 0))       AS paid,
-            si.outstanding_amount                    AS outstanding,
+            /* Refund Amount = Journal Entry debits that reference this invoice */
+            COALESCE(jref.refund_amt, 0)             AS refund_amount,
+            /* Receipt = payments allocated to this invoice + any unallocated
+               overpayment on the payments that were made against it */
+            (COALESCE(pay.allocated, 0)
+                + COALESCE(adv.unalloc, 0))          AS paid,
+            /* Balance = Sale - Refund - Receipt. Goes negative (credit) when
+               more was received for the invoice than it was worth. */
+            (si.grand_total
+                - COALESCE(ret.refund_amt, 0)
+                - COALESCE(pay.allocated, 0)
+                - COALESCE(adv.unalloc, 0))          AS outstanding,
             DATEDIFF(%(report_date)s, si.due_date)   AS age
         FROM
             `tabSales Invoice` si
@@ -116,34 +163,41 @@ def get_data(filters):
                     AND return_against IS NOT NULL
                 GROUP BY return_against
             ) ret ON ret.return_against = si.name
+            LEFT JOIN (
+                SELECT jea.reference_name AS inv,
+                       SUM(jea.debit_in_account_currency) AS refund_amt
+                FROM `tabJournal Entry Account` jea
+                INNER JOIN `tabJournal Entry` je ON je.name = jea.parent
+                WHERE jea.reference_type = 'Sales Invoice'
+                    AND je.docstatus = 1
+                    AND jea.debit_in_account_currency > 0
+                GROUP BY jea.reference_name
+            ) jref ON jref.inv = si.name
+            LEFT JOIN (
+                SELECT reference_name AS inv,
+                       SUM(allocated_amount) AS allocated
+                FROM `tabPayment Entry Reference`
+                WHERE reference_doctype = 'Sales Invoice'
+                    AND docstatus = 1
+                GROUP BY reference_name
+            ) pay ON pay.inv = si.name
+            LEFT JOIN (
+                SELECT per.reference_name AS inv,
+                       SUM(pe.unallocated_amount) AS unalloc
+                FROM `tabPayment Entry Reference` per
+                INNER JOIN `tabPayment Entry` pe ON pe.name = per.parent
+                WHERE per.reference_doctype = 'Sales Invoice'
+                    AND per.docstatus = 1
+                    AND pe.unallocated_amount > 0
+                GROUP BY per.reference_name
+            ) adv ON adv.inv = si.name
         WHERE
             si.docstatus = 1
-            AND si.outstanding_amount <> 0
+            AND si.is_return = 0
             {conditions}
-
-        UNION ALL
-
-        /* Unallocated customer payments = advance / overpayment (a credit) */
-        SELECT
-            pe.posting_date                          AS posting_date,
-            pe.name                                  AS voucher_no,
-            'Advance / Overpayment'                  AS description,
-            NULL                                     AS project,
-            0                                        AS invoiced,
-            0                                        AS credit_note,
-            pe.unallocated_amount                    AS paid,
-            (-1 * pe.unallocated_amount)             AS outstanding,
-            0                                        AS age
-        FROM
-            `tabPayment Entry` pe
-        WHERE
-            pe.docstatus = 1
-            AND pe.party_type = 'Customer'
-            AND pe.unallocated_amount > 0
-            {pe_conditions}
-
-        ORDER BY posting_date ASC
-    """.format(conditions=conditions, pe_conditions=pe_conditions), {
+        ORDER BY
+            si.posting_date ASC
+    """.format(conditions=conditions), {
         "party": filters.get("party"),
         "from_date": filters.get("from_date"),
         "to_date": filters.get("to_date"),
