@@ -246,7 +246,7 @@ try {
 } catch(e) {}
 
 var today = fmtDate(_today_str);
-var outstanding_display = fmtNet(total_outstanding);
+var outstanding_display = fmt(total_outstanding);
 
 var party_list = [];
 try {
@@ -337,7 +337,7 @@ try {
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(inv) %}</td>
                 <td class="text-right no-wrap">{% if (cr) { %}PKR&nbsp;{%= fmt(cr) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-right no-wrap">{% if (pd) { %}PKR&nbsp;{%= fmt(pd) %}{% } else { %}PKR&nbsp;-{% } %}</td>
-                <td class="text-right no-wrap">PKR&nbsp;{%= fmtNet(bal) %}</td>
+                <td class="text-right no-wrap">{% if (bal) { %}PKR&nbsp;{%= fmt(bal) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-center no-wrap">{%= r.age || "" %}</td>
             </tr>
             {% } %}
@@ -350,7 +350,7 @@ try {
                 <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmt(total_invoiced) %}</td>
                 <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmt(total_credit) %}</td>
                 <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmt(total_paid) %}</td>
-                <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmtNet(total_outstanding) %}</td>
+                <td class="text-right no-wrap fw-bold">PKR&nbsp;{%= fmt(total_outstanding) %}</td>
                 <td></td>
             </tr>
         </tfoot>
