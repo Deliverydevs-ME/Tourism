@@ -64,15 +64,17 @@
         line-height: 1.0;
     }
 
-    .report-table col.col-date    { width: 6%;   }
-    .report-table col.col-invno   { width: 11%;  }
-    .report-table col.col-desc    { width: 18%;  }
-    .report-table col.col-project { width: 13%;  }
-    .report-table col.col-sale    { width: 10%;  }
-    .report-table col.col-refund  { width: 9%;   }
-    .report-table col.col-jrefund { width: 9%;   }
-    .report-table col.col-receipt { width: 10%;  }
-    .report-table col.col-balance { width: 10%;  }
+    .report-table col.col-date    { width: 5%;   }
+    .report-table col.col-invno   { width: 9%;   }
+    .report-table col.col-desc    { width: 13%;  }
+    .report-table col.col-project { width: 10%;  }
+    .report-table col.col-sale    { width: 8%;   }
+    .report-table col.col-refund  { width: 7%;   }
+    .report-table col.col-receipt { width: 8%;   }
+    .report-table col.col-advance { width: 7%;   }
+    .report-table col.col-totrcv  { width: 9%;   }
+    .report-table col.col-jrefund { width: 7%;   }
+    .report-table col.col-balance { width: 9%;   }
     .report-table col.col-days    { width: 4%;   }
 
     .report-table th,
@@ -164,6 +166,21 @@
         font-weight: bold;
         width: 36%;
     }
+
+    /* Force landscape and shrink the wide (12-column) table so the right-most
+       columns are never clipped in print / PDF. Uses a plain @media print block
+       (not an orientation query, which wkhtmltopdf ignores). */
+    @page { size: landscape; margin: 5mm; }
+
+    @media print {
+        .print-format     { padding: 2mm 3mm; font-size: 5.5px; }
+        .report-table     { font-size: 5px; table-layout: fixed; width: 100%; max-width: 100%; }
+        .report-table th,
+        .report-table td  { font-size: 5px; padding: 0.6px 1px; }
+        .summary-table    { font-size: 6px; }
+        .summary-left     { font-size: 6px; }
+        .summary-right    { font-size: 6.5px; }
+    }
 </style>
 
 {%
@@ -214,14 +231,18 @@ var total_invoiced    = 0;
 var total_credit      = 0;
 var total_refund      = 0;
 var total_paid        = 0;
+var total_advance     = 0;
+var total_received    = 0;
 var total_outstanding = 0;
 
 for (var i = 0; i < data.length; i++) {
     total_invoiced    += parseFloat(data[i].invoiced)      || 0;
     total_credit      += parseFloat(data[i].credit_note)   || 0;
     total_refund      += parseFloat(data[i].refund_amount) || 0;
-    total_paid        += parseFloat(data[i].paid)          || 0;
-    total_outstanding += parseFloat(data[i].outstanding)   || 0;
+    total_paid        += parseFloat(data[i].paid)           || 0;
+    total_advance     += parseFloat(data[i].advance)        || 0;
+    total_received    += parseFloat(data[i].total_received) || 0;
+    total_outstanding += parseFloat(data[i].outstanding)    || 0;
 }
 
 var _today_str = getTodayStr();
@@ -296,6 +317,8 @@ try {
         <col class="col-sale">
         <col class="col-refund">
         <col class="col-receipt">
+        <col class="col-advance">
+        <col class="col-totrcv">
         <col class="col-jrefund">
         <col class="col-balance">
         <col class="col-days">
@@ -309,6 +332,8 @@ try {
                 <th class="text-center">SaleAmt (Net)</th>
                 <th class="text-center">Credit Note</th>
                 <th class="text-center">Receipt</th>
+                <th class="text-center">Advance</th>
+                <th class="text-center">Total Received</th>
                 <th class="text-center">Refund Amount</th>
                 <th class="text-center">Balance</th>
                 <th class="text-center">Days Over</th>
@@ -323,6 +348,8 @@ try {
                 var pd  = parseFloat(r.paid)        || 0;
                 var bal = parseFloat(r.outstanding) || 0;
                 var rf  = parseFloat(r.refund_amount) || 0;
+                var adv = parseFloat(r.advance) || 0;
+                var trc = parseFloat(r.total_received) || 0;
                 var desc = cleanDesc(r.description || r.party || "");
             %}
             <tr>
@@ -333,6 +360,8 @@ try {
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(inv) %}</td>
                 <td class="text-right no-wrap">{% if (cr) { %}PKR&nbsp;{%= fmt(cr) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-right no-wrap">{% if (pd) { %}PKR&nbsp;{%= fmt(pd) %}{% } else { %}PKR&nbsp;-{% } %}</td>
+                <td class="text-right no-wrap">{% if (adv) { %}PKR&nbsp;{%= fmt(adv) %}{% } else { %}PKR&nbsp;-{% } %}</td>
+                <td class="text-right no-wrap">{% if (trc) { %}PKR&nbsp;{%= fmt(trc) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-right no-wrap">{% if (rf) { %}PKR&nbsp;{%= fmt(rf) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-right no-wrap">{% if (bal) { %}PKR&nbsp;{%= fmt(bal) %}{% } else { %}PKR&nbsp;-{% } %}</td>
                 <td class="text-center no-wrap">{%= r.age || "" %}</td>
@@ -346,6 +375,8 @@ try {
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_invoiced) %}</td>
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_credit) %}</td>
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_paid) %}</td>
+                <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_advance) %}</td>
+                <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_received) %}</td>
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_refund) %}</td>
                 <td class="text-right no-wrap">PKR&nbsp;{%= fmt(total_outstanding) %}</td>
                 <td></td>

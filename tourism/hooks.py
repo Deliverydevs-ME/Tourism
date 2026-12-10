@@ -161,6 +161,9 @@ doc_events = {
     "Request for Quotation": {
         "on_submit": "tourism.request_for_quotation.on_submit"
     },
+    "Payment Entry": {
+        "validate": "tourism.api.payment_entry_validate"
+    },
     "Communication": {
         "after_insert": "tourism.communication.after_insert"
     }
@@ -173,8 +176,20 @@ doc_events = {
 fixtures = [
     {
         "dt": "Property Setter",
-        "filters": [["name", "=", "Purchase Invoice-naming_series-options"]],
-    }
+        "filters": [
+            ["name", "in", [
+                "Purchase Invoice-naming_series-options",
+                "Employee-grade-fetch_from",
+            ]]
+        ],
+    },
+    {
+        "dt": "Custom Field",
+        "filters": [["name", "in", [
+            "Designation-custom_grade",
+            "Payment Entry Reference-custom_advance",
+        ]]],
+    },
 ]
 
 

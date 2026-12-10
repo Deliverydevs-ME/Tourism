@@ -99,6 +99,18 @@ def get_columns():
             "width": 120
         },
         {
+            "fieldname": "advance",
+            "label": _("Advance"),
+            "fieldtype": "Currency",
+            "width": 110
+        },
+        {
+            "fieldname": "total_received",
+            "label": _("Total Received"),
+            "fieldtype": "Currency",
+            "width": 120
+        },
+        {
             "fieldname": "refund_amount",
             "label": _("Refund Amount"),
             "fieldtype": "Currency",
@@ -141,16 +153,20 @@ def get_data(filters):
             COALESCE(ret.refund_amt, 0)              AS credit_note,
             /* Refund Amount = Journal Entry debits that reference this invoice */
             COALESCE(jref.refund_amt, 0)             AS refund_amount,
-            /* Receipt = payments allocated to this invoice + any unallocated
-               overpayment on the payments that were made against it */
+            /* Receipt = only the amount allocated to this invoice */
+            COALESCE(pay.allocated, 0)               AS paid,
+            /* Advance = amount explicitly assigned as advance on this invoice's
+               Payment Entry reference rows */
+            COALESCE(adv.advance, 0)                 AS advance,
+            /* Total Received = allocated + advance */
             (COALESCE(pay.allocated, 0)
-                + COALESCE(adv.unalloc, 0))          AS paid,
-            /* Balance = Sale - Refund - Receipt. Goes negative (credit) when
-               more was received for the invoice than it was worth. */
+                + COALESCE(adv.advance, 0))          AS total_received,
+            /* Balance = Sale - Credit Note - Total Received. Goes negative
+               (credit) when more was received than the invoice was worth. */
             (si.grand_total
                 - COALESCE(ret.refund_amt, 0)
                 - COALESCE(pay.allocated, 0)
-                - COALESCE(adv.unalloc, 0))          AS outstanding,
+                - COALESCE(adv.advance, 0))          AS outstanding,
             DATEDIFF(%(report_date)s, si.due_date)   AS age
         FROM
             `tabSales Invoice` si
@@ -182,14 +198,13 @@ def get_data(filters):
                 GROUP BY reference_name
             ) pay ON pay.inv = si.name
             LEFT JOIN (
-                SELECT per.reference_name AS inv,
-                       SUM(pe.unallocated_amount) AS unalloc
-                FROM `tabPayment Entry Reference` per
-                INNER JOIN `tabPayment Entry` pe ON pe.name = per.parent
-                WHERE per.reference_doctype = 'Sales Invoice'
-                    AND per.docstatus = 1
-                    AND pe.unallocated_amount > 0
-                GROUP BY per.reference_name
+                SELECT reference_name AS inv,
+                       SUM(custom_advance) AS advance
+                FROM `tabPayment Entry Reference`
+                WHERE reference_doctype = 'Sales Invoice'
+                    AND docstatus = 1
+                    AND custom_advance > 0
+                GROUP BY reference_name
             ) adv ON adv.inv = si.name
         WHERE
             si.docstatus = 1

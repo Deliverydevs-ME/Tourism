@@ -7,6 +7,24 @@ PI_SERIES_NORMAL = "ACC-PINV-.YYYY.-"
 PI_SERIES_RETURN = "ACC-PINV-RET-.YYYY.-"
 
 
+def payment_entry_validate(doc, method=None):
+    """The total Advance assigned across the reference rows must never exceed
+    the payment's Unallocated Amount (the money left after allocations)."""
+    total_advance = sum((row.get("custom_advance") or 0) for row in (doc.get("references") or []))
+    if not total_advance:
+        return
+
+    unallocated = doc.get("unallocated_amount") or 0
+    # small tolerance for floating point rounding
+    if total_advance > unallocated + 0.005:
+        frappe.throw(_(
+            "Total Advance ({0}) cannot exceed the Unallocated Amount ({1})."
+        ).format(
+            frappe.utils.fmt_money(total_advance, currency=doc.get("paid_to_account_currency")),
+            frappe.utils.fmt_money(unallocated, currency=doc.get("paid_to_account_currency")),
+        ))
+
+
 def purchase_invoice_before_insert(doc, method=None):
     """Auto-select the naming series by invoice type:
     return / debit note (is_return) -> ACC-PINV-RET-.YYYY.- ; otherwise
