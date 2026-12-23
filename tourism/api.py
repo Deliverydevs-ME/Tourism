@@ -7,6 +7,36 @@ PI_SERIES_NORMAL = "ACC-PINV-.YYYY.-"
 PI_SERIES_RETURN = "ACC-PINV-RET-.YYYY.-"
 
 
+@frappe.whitelist()
+def get_linked_sales_invoices(purchase_invoice):
+    """Sales Invoices that reference this Purchase Invoice via the ticket child
+    tables (Sales Invoice Ticket cdt -> purchase_invoice Data field)."""
+    if not purchase_invoice:
+        return []
+
+    rows = frappe.db.sql(
+        """
+        SELECT DISTINCT c.parent AS sales_invoice, c.parentfield
+        FROM `tabSales Invoice Ticket cdt` c
+        INNER JOIN `tabSales Invoice` si ON si.name = c.parent
+        WHERE c.parenttype = 'Sales Invoice'
+            AND c.purchase_invoice = %s
+            AND si.docstatus < 2
+        ORDER BY c.parent
+        """,
+        purchase_invoice,
+        as_dict=True,
+    )
+
+    label_map = {
+        "custom_ticket_purchase_invoices": _("Ticket"),
+        "custom_ticket_return_purchase_invoices": _("Ticket Return"),
+    }
+    for r in rows:
+        r["reference"] = label_map.get(r["parentfield"], r["parentfield"])
+    return rows
+
+
 def payment_entry_validate(doc, method=None):
     """The total Advance assigned across the reference rows must never exceed
     the payment's Unallocated Amount (the money left after allocations)."""
