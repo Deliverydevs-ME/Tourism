@@ -2,8 +2,11 @@
 // child tables on the Sales Invoice) as a Connections-style dashboard section.
 frappe.ui.form.on("Purchase Invoice", {
     refresh(frm) {
+        // Render inside the Connections section (frm.dashboard has no `wrapper`)
+        const $connections = frm.dashboard.links_area.body;
+
         // Remove any previously rendered section (refresh can fire repeatedly)
-        frm.dashboard.wrapper.find(".tourism-si-refs").remove();
+        $connections.find(".tourism-si-refs").remove();
 
         if (frm.is_new()) return;
 
@@ -36,7 +39,9 @@ frappe.ui.form.on("Purchase Invoice", {
                     "</div>"
                 );
 
-                frm.dashboard.wrapper.append($section);
+                $connections.find(".tourism-si-refs").remove();
+                $connections.append($section);
+                frm.dashboard.links_area.show();
             },
         });
     },

@@ -7,13 +7,13 @@
   "doctype_or_field": "DocField",
   "field_name": "naming_series",
   "is_system_generated": 0,
-  "modified": "2026-12-10 06:39:19.529216",
+  "modified": "2026-12-23 04:19:55.519683",
   "module": null,
   "name": "Purchase Invoice-naming_series-options",
   "property": "options",
   "property_type": "Text",
   "row_name": null,
-  "value": "ACC-PINV-.YYYY.-\nACC-PINV-RET-.YYYY.-"
+  "value": "PINV-.YYYY.-.MM.-.DD.-\nPINV-RET-.YYYY.-.MM.-.DD.-"
  },
  {
   "default_value": null,
@@ -30,5 +30,21 @@
   "property_type": "Small Text",
   "row_name": null,
   "value": "designation.custom_grade"
+ },
+ {
+  "default_value": null,
+  "doc_type": "Opportunity",
+  "docstatus": 0,
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocField",
+  "field_name": "status",
+  "is_system_generated": 0,
+  "modified": "2026-12-24 07:03:55.368451",
+  "module": null,
+  "name": "Opportunity-status-options",
+  "property": "options",
+  "property_type": "Text",
+  "row_name": null,
+  "value": "Open\nReplied\nAwaiting Supplier Quotations\nSupplier Quotations Received\nQuotation\nLost\nClosed\nConverted\nPostponed\nCancelled"
  }
 ]

@@ -7,6 +7,19 @@ PI_SERIES_NORMAL = "ACC-PINV-.YYYY.-"
 PI_SERIES_RETURN = "ACC-PINV-RET-.YYYY.-"
 
 
+def set_opportunity_status(opportunity, status):
+    """Update an Opportunity's status without triggering its full validation."""
+    if opportunity and frappe.db.exists("Opportunity", opportunity):
+        frappe.db.set_value("Opportunity", opportunity, "status", status)
+
+
+def supplier_quotation_on_submit(doc, method=None):
+    """When a Supplier Quotation is submitted against an Opportunity, mark the
+    Opportunity as 'Supplier Quotations Received'."""
+    if doc.get("opportunity"):
+        set_opportunity_status(doc.opportunity, "Supplier Quotations Received")
+
+
 @frappe.whitelist()
 def get_linked_sales_invoices(purchase_invoice):
     """Sales Invoices that reference this Purchase Invoice via the ticket child

@@ -37,8 +37,13 @@ def on_submit(doc, method):
     Custom on_submit hook for Request for Quotation.
     Loops through suppliers and sends email to those
     where custom_send_email_custom = 1.
+    Also marks a linked Opportunity as 'Awaiting Supplier Quotations'.
     """
     send_custom_rfq_emails(doc)
+
+    if doc.get("opportunity"):
+        from tourism.api import set_opportunity_status
+        set_opportunity_status(doc.opportunity, "Awaiting Supplier Quotations")
 
 
 def send_custom_rfq_emails(doc):

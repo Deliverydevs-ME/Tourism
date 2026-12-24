@@ -167,6 +167,9 @@ doc_events = {
     "Payment Entry": {
         "validate": "tourism.api.payment_entry_validate"
     },
+    "Supplier Quotation": {
+        "on_submit": "tourism.api.supplier_quotation_on_submit"
+    },
     "Communication": {
         "after_insert": "tourism.communication.after_insert"
     }
@@ -183,6 +186,7 @@ fixtures = [
             ["name", "in", [
                 "Purchase Invoice-naming_series-options",
                 "Employee-grade-fetch_from",
+                "Opportunity-status-options",
             ]]
         ],
     },
